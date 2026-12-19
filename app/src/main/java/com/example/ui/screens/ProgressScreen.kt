@@ -15,12 +15,12 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -42,7 +42,11 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.ConversionProgressState
 import com.example.data.FormatUtils
-import com.example.ui.components.StudioCard
+import com.example.ui.components.ElevatedWhiteCard
+import com.example.ui.components.TopWaveHeader
+import com.example.ui.theme.CardBorder
+import com.example.ui.theme.DividerLine
+import com.example.ui.theme.RoyalBlue
 
 @Composable
 fun ProgressScreen(
@@ -55,46 +59,41 @@ fun ProgressScreen(
         animationSpec = tween(durationMillis = 160),
         label = "progress_arc"
     )
-    val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-    val primaryColor = MaterialTheme.colorScheme.primary
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing),
-        contentAlignment = Alignment.Center
+            .background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.TopCenter
     ) {
+        TopWaveHeader(modifier = Modifier.align(Alignment.TopCenter))
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 480.dp)
-                .padding(horizontal = 24.dp, vertical = 28.dp),
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(horizontal = 28.dp)
+                .padding(top = 120.dp, bottom = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = "Hardware encoding · Zero-copy",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
                 Box(
-                    modifier = Modifier.size(204.dp),
+                    modifier = Modifier.size(210.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
-                        val strokeWidth = 8.dp.toPx()
+                        val strokeWidth = 10.dp.toPx()
                         val inset = strokeWidth / 2f
                         val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
                         val topLeft = Offset(inset, inset)
 
                         drawArc(
-                            color = trackColor,
+                            color = CardBorder,
                             startAngle = -90f,
                             sweepAngle = 360f,
                             useCenter = false,
@@ -103,7 +102,7 @@ fun ProgressScreen(
                             style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
                         )
                         drawArc(
-                            color = primaryColor,
+                            color = RoyalBlue,
                             startAngle = -90f,
                             sweepAngle = animatedSweep * 360f,
                             useCenter = false,
@@ -117,7 +116,7 @@ fun ProgressScreen(
                         Text(
                             text = "${progress.percent}%",
                             style = MaterialTheme.typography.displayLarge,
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.primary
                         )
                         Text(
                             text = if (progress.speedMultiplier > 0.05f) {
@@ -126,7 +125,7 @@ fun ProgressScreen(
                                 stringResource(R.string.progress_speed_warming)
                             },
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = RoyalBlue
                         )
                     }
                 }
@@ -139,39 +138,39 @@ fun ProgressScreen(
                         text = if (progress.isSaving) {
                             stringResource(R.string.progress_saving)
                         } else {
-                            "Converting…"
+                            "Encoding Video…"
                         },
                         style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
+                        color = MaterialTheme.colorScheme.primary,
                         textAlign = TextAlign.Center
                     )
                     Text(
                         text = progress.encoderComponentName.ifBlank { progress.codecLabel },
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
 
-                StudioCard {
+                ElevatedWhiteCard {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        TelemetryItem(
+                        TelemetryCell(
                             label = stringResource(R.string.progress_elapsed),
                             value = FormatUtils.formatElapsedSeconds(progress.elapsedMs),
                             modifier = Modifier.weight(1f)
                         )
-                        TelemetryItem(
+                        TelemetryCell(
                             label = stringResource(R.string.progress_remaining),
                             value = progress.estimatedRemainingMs?.let {
                                 FormatUtils.formatElapsedSeconds(it)
                             } ?: "—",
                             modifier = Modifier.weight(1f)
                         )
-                        TelemetryItem(
+                        TelemetryCell(
                             label = stringResource(R.string.progress_speed),
                             value = if (progress.speedMultiplier > 0.05f) {
                                 String.format("%.1f×", progress.speedMultiplier)
@@ -179,8 +178,8 @@ fun ProgressScreen(
                             modifier = Modifier.weight(1f)
                         )
                     }
-                    Spacer(Modifier.height(12.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Spacer(Modifier.height(14.dp))
+                    HorizontalDivider(color = DividerLine)
                     Spacer(Modifier.height(10.dp))
                     Text(
                         text = stringResource(R.string.progress_keep_screen_note),
@@ -195,8 +194,8 @@ fun ProgressScreen(
             OutlinedButton(
                 onClick = onCancel,
                 enabled = !progress.isSaving,
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shape = CircleShape,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
                 contentPadding = PaddingValues(vertical = 14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -205,7 +204,7 @@ fun ProgressScreen(
                 Text(
                     text = stringResource(R.string.progress_cancel),
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }
@@ -213,7 +212,7 @@ fun ProgressScreen(
 }
 
 @Composable
-private fun TelemetryItem(
+private fun TelemetryCell(
     label: String,
     value: String,
     modifier: Modifier = Modifier
@@ -232,7 +231,7 @@ private fun TelemetryItem(
             text = value,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.primary
         )
     }
 }

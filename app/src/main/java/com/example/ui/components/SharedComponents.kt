@@ -1,15 +1,19 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -36,7 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -46,64 +50,140 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.FormatUtils
 import com.example.ui.ErrorDialogState
+import com.example.ui.theme.RoyalBlue
+import com.example.ui.theme.RoyalBlueLight
 import java.util.Locale
 
+/**
+ * Smooth layered organic cobalt wave for the top header of the Home screen.
+ */
 @Composable
-fun StudioCard(
+fun TopWaveHeader(modifier: Modifier = Modifier) {
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(110.dp)
+    ) {
+        val w = size.width
+        val h = size.height
+
+        // Soft back wave
+        val backPath = Path().apply {
+            moveTo(0f, 0f)
+            lineTo(w, 0f)
+            lineTo(w, h * 0.90f)
+            cubicTo(w * 0.72f, h * 0.60f, w * 0.45f, h * 1.15f, w * 0.16f, h * 0.62f)
+            cubicTo(w * 0.08f, h * 0.48f, w * 0.03f, h * 0.50f, 0f, h * 0.42f)
+            close()
+        }
+        drawPath(path = backPath, color = RoyalBlueLight.copy(alpha = 0.75f))
+
+        // Crisp front royal blue wave
+        val frontPath = Path().apply {
+            moveTo(0f, 0f)
+            lineTo(w, 0f)
+            lineTo(w, h * 0.78f)
+            cubicTo(w * 0.78f, h * 0.96f, w * 0.52f, h * 0.25f, w * 0.26f, h * 0.52f)
+            cubicTo(w * 0.14f, h * 0.64f, w * 0.05f, h * 0.36f, 0f, h * 0.30f)
+            close()
+        }
+        drawPath(path = frontPath, color = RoyalBlue)
+    }
+}
+
+/**
+ * Smooth layered organic cobalt wave for the bottom footer of the Home screen.
+ */
+@Composable
+fun BottomWaveFooter(modifier: Modifier = Modifier) {
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(104.dp)
+    ) {
+        val w = size.width
+        val h = size.height
+
+        // Soft back wave
+        val backPath = Path().apply {
+            moveTo(0f, h)
+            lineTo(0f, h * 0.18f)
+            cubicTo(w * 0.24f, h * 0.48f, w * 0.52f, h * 0.04f, w * 0.80f, h * 0.38f)
+            cubicTo(w * 0.90f, h * 0.50f, w * 0.96f, h * 0.42f, w, h * 0.34f)
+            lineTo(w, h)
+            close()
+        }
+        drawPath(path = backPath, color = RoyalBlueLight.copy(alpha = 0.75f))
+
+        // Crisp front royal blue wave
+        val frontPath = Path().apply {
+            moveTo(0f, h)
+            lineTo(0f, h * 0.40f)
+            cubicTo(w * 0.28f, h * 0.10f, w * 0.56f, h * 0.88f, w * 0.84f, h * 0.48f)
+            cubicTo(w * 0.93f, h * 0.36f, w * 0.97f, h * 0.40f, w, h * 0.38f)
+            lineTo(w, h)
+            close()
+        }
+        drawPath(path = frontPath, color = RoyalBlue)
+    }
+}
+
+/**
+ * Elevated clean white card matching the reference's crisp soft shadow & subtle hairline border.
+ */
+@Composable
+fun ElevatedWhiteCard(
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
-    borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(18.dp),
         color = containerColor,
-        border = BorderStroke(1.dp, borderColor)
+        shadowElevation = 4.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(18.dp),
             content = content
         )
     }
 }
 
 @Composable
-fun SectionHeader(
+fun TitleUnderlineAccent(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .width(56.dp)
+            .height(2.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primary)
+    )
+}
+
+@Composable
+fun SectionLabel(
     title: String,
-    icon: ImageVector? = null,
     modifier: Modifier = Modifier,
-    badgeText: String? = null,
-    badgeColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
+    trailing: String? = null
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            if (icon != null) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+        if (trailing != null) {
             Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
-        if (badgeText != null) {
-            Text(
-                text = badgeText,
+                text = trailing,
                 style = MaterialTheme.typography.labelMedium,
-                color = badgeColor,
+                color = MaterialTheme.colorScheme.secondary,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1
             )
         }
@@ -111,45 +191,7 @@ fun SectionHeader(
 }
 
 @Composable
-fun MetadataPill(
-    label: String,
-    modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
-    accentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer
-) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(6.dp),
-        color = containerColor,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            if (icon != null) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = accentColor,
-                    modifier = Modifier.size(12.dp)
-                )
-            }
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = accentColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-fun HardwareStatusPill(
+fun HardwareStatusLine(
     isScanning: Boolean,
     codecCount: Int,
     modifier: Modifier = Modifier
@@ -159,9 +201,9 @@ fun HardwareStatusPill(
         codecCount > 0 -> stringResource(R.string.home_hw_ready_format, codecCount)
         else -> stringResource(R.string.home_hw_none)
     }
-    val indicatorColor = when {
-        isScanning -> MaterialTheme.colorScheme.onSurfaceVariant
-        codecCount > 0 -> MaterialTheme.colorScheme.onSurface
+    val dotColor = when {
+        isScanning -> MaterialTheme.colorScheme.secondary
+        codecCount > 0 -> MaterialTheme.colorScheme.secondary
         else -> MaterialTheme.colorScheme.error
     }
 
@@ -172,16 +214,16 @@ fun HardwareStatusPill(
     ) {
         if (isScanning) {
             CircularProgressIndicator(
-                modifier = Modifier.size(10.dp),
-                strokeWidth = 1.5.dp,
-                color = indicatorColor
+                modifier = Modifier.size(12.dp),
+                strokeWidth = 1.6.dp,
+                color = dotColor
             )
         } else {
             Box(
                 modifier = Modifier
-                    .size(6.dp)
+                    .size(7.dp)
                     .clip(CircleShape)
-                    .background(indicatorColor)
+                    .background(dotColor)
             )
         }
         Text(
@@ -197,6 +239,19 @@ fun HardwareStatusPill(
         )
     }
 }
+
+/**
+ * Full-pill selection chip matching the reference's solid Midnight Navy active pill vs clean gray text.
+ */
+@Composable
+fun NavyPillColors() = FilterChipDefaults.filterChipColors(
+    containerColor = Color.Transparent,
+    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    selectedContainerColor = MaterialTheme.colorScheme.primary,
+    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+    disabledContainerColor = Color.Transparent,
+    disabledLabelColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
+)
 
 @Composable
 fun BitrateInputDialog(
@@ -221,11 +276,12 @@ fun BitrateInputDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = MaterialTheme.colorScheme.surface,
         title = {
             Text(
                 text = stringResource(R.string.config_bitrate_dialog_title),
-                style = MaterialTheme.typography.titleLarge
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground
             )
         },
         text = {
@@ -243,8 +299,10 @@ fun BitrateInputDialog(
                                 validationError = null
                             }
                         },
+                        shape = CircleShape,
+                        border = null,
                         label = { Text(stringResource(R.string.config_bitrate_dialog_unit_kbps)) },
-                        colors = minimalChipColors(),
+                        colors = NavyPillColors(),
                         modifier = Modifier.testTag("bitrate_unit_kbps_chip")
                     )
                     FilterChip(
@@ -259,8 +317,10 @@ fun BitrateInputDialog(
                                 validationError = null
                             }
                         },
+                        shape = CircleShape,
+                        border = null,
                         label = { Text(stringResource(R.string.config_bitrate_dialog_unit_mbps)) },
-                        colors = minimalChipColors(),
+                        colors = NavyPillColors(),
                         modifier = Modifier.testTag("bitrate_unit_mbps_chip")
                     )
                 }
@@ -332,11 +392,11 @@ fun BitrateInputDialog(
                     }
                     onApply(bps.toInt())
                 },
+                shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ),
-                shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.testTag("bitrate_dialog_apply_button")
             ) {
                 Text(stringResource(R.string.action_apply))
@@ -346,36 +406,26 @@ fun BitrateInputDialog(
 }
 
 @Composable
-fun minimalChipColors() = FilterChipDefaults.filterChipColors(
-    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    selectedContainerColor = MaterialTheme.colorScheme.primary,
-    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
-)
-
-@Composable
 fun HardwareErrorDialog(
     error: ErrorDialogState,
     onDismiss: () -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = MaterialTheme.colorScheme.surface,
         icon = {
             Icon(
                 imageVector = Icons.Rounded.ErrorOutline,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(26.dp)
+                modifier = Modifier.size(28.dp)
             )
         },
         title = {
             Text(
                 text = error.title,
                 style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onBackground
             )
         },
         text = {
@@ -388,11 +438,11 @@ fun HardwareErrorDialog(
         confirmButton = {
             Button(
                 onClick = onDismiss,
+                shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ),
-                shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.testTag("error_dialog_ok_button")
             ) {
                 Text(stringResource(R.string.action_ok))

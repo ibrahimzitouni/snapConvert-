@@ -43,12 +43,18 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.Transparent.toArgb()),
-            navigationBarStyle = SystemBarStyle.dark(Color.Transparent.toArgb())
+            statusBarStyle = SystemBarStyle.light(
+                Color.Transparent.toArgb(),
+                Color.Transparent.toArgb()
+            ),
+            navigationBarStyle = SystemBarStyle.light(
+                Color.Transparent.toArgb(),
+                Color.Transparent.toArgb()
+            )
         )
 
         setContent {
-            SnapConvertTheme(darkTheme = true, dynamicColor = false) {
+            SnapConvertTheme(darkTheme = false, dynamicColor = false) {
                 val context = LocalContext.current
                 val viewModel: MainViewModel = viewModel()
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
