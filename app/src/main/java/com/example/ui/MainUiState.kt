@@ -34,12 +34,13 @@ data class ConversionConfig(
     val hdrHandling: HdrHandlingOption
 ) {
     val minSelectableBitrateBps: Long
-        get() = maxOf(50_000L, selectedCodec.minBitrateBps.toLong()).coerceAtMost(maxSelectableBitrateBps - 10_000L)
+        get() = maxOf(50_000L, selectedCodec.minBitrateBps.toLong())
 
     val maxSelectableBitrateBps: Long
         get() {
-            val sourceBasedCap = metadata.videoBitrateBps.coerceAtLeast(100_000L)
-            return minOf(selectedCodec.maxBitrateBps.toLong(), maxOf(sourceBasedCap, 500_000L))
+            val upper = maxOf(metadata.videoBitrateBps, targetVideoBitrateBps.toLong(), 500_000L)
+            return minOf(selectedCodec.maxBitrateBps.toLong(), upper)
+                .coerceAtLeast(minSelectableBitrateBps + 10_000L)
         }
 
     val estimatedOutputBytes: Long

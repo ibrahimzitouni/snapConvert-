@@ -88,6 +88,17 @@ class ConversionService : Service() {
         return START_NOT_STICKY
     }
 
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        converterEngine.cancel {
+            activeRequest = null
+            _state.value = ServiceConversionState.Error(
+                title = "Background Limit Reached",
+                message = "Android stopped the foreground conversion service after reaching the system dataSync time limit."
+            )
+            finishForegroundAndWakeLock()
+        }
+    }
+
     fun startConversion(request: ConversionRequest) {
         activeRequest = request
         val initialProgress = ConversionProgressState(
@@ -116,16 +127,14 @@ class ConversionService : Service() {
 
                 override fun onCompleted(
                     outputFile: File,
-                    encoderName: String,
-                    elapsedMs: Long,
-                    avgSpeed: Float
+                    stats: VideoConverterEngine.ExportStats
                 ) {
                     val savingState = ConversionProgressState(
                         percent = 100,
-                        elapsedMs = elapsedMs,
+                        elapsedMs = stats.elapsedMs,
                         estimatedRemainingMs = 0L,
-                        speedMultiplier = avgSpeed,
-                        encoderComponentName = encoderName,
+                        speedMultiplier = stats.avgSpeed,
+                        encoderComponentName = stats.encoderName,
                         codecLabel = request.targetCodec.displayName,
                         stageText = getString(R.string.progress_saving),
                         isSaving = true
@@ -135,29 +144,30 @@ class ConversionService : Service() {
 
                     serviceScope.launch {
                         try {
-                            val outputName = buildOutputFileName(request)
+                            val outputName = buildOutputFileName(request, stats)
                             val saved = mediaStoreSaver.saveToMovies(outputFile, outputName)
                             val durationSec = request.sourceMetadata.durationSeconds
-                            val effectiveOutputBitrate = if (durationSec > 0.05) {
-                                ((saved.sizeBytes * 8.0) / durationSec).toLong()
-                            } else {
-                                request.targetVideoBitrateBps.toLong()
-                            }
+                            val effectiveOutputBitrate = stats.averageVideoBitrateBps
+                                ?: if (durationSec > 0.05) {
+                                    ((saved.sizeBytes * 8.0) / durationSec).toLong()
+                                } else {
+                                    request.targetVideoBitrateBps.toLong()
+                                }
                             _state.value = ServiceConversionState.Completed(
                                 ConversionResult(
                                     outputUri = saved.uri,
                                     outputFileName = saved.displayName,
                                     sourceMetadata = request.sourceMetadata,
                                     outputSizeBytes = saved.sizeBytes,
-                                    outputWidth = request.targetDimensions.width,
-                                    outputHeight = request.targetDimensions.height,
-                                    outputFps = request.targetFps,
+                                    outputWidth = stats.outputWidth,
+                                    outputHeight = stats.outputHeight,
+                                    outputFps = stats.outputFps,
                                     outputBitrateBps = effectiveOutputBitrate,
                                     outputCodecLabel = request.targetCodec.displayName,
-                                    encoderComponentName = encoderName,
+                                    encoderComponentName = stats.encoderName,
                                     audioRemoved = request.removeAudio || !request.sourceMetadata.hasAudio,
-                                    elapsedMs = elapsedMs,
-                                    averageSpeedMultiplier = avgSpeed
+                                    elapsedMs = stats.elapsedMs,
+                                    averageSpeedMultiplier = stats.avgSpeed
                                 )
                             )
                         } catch (e: Exception) {
@@ -209,11 +219,14 @@ class ConversionService : Service() {
         super.onDestroy()
     }
 
-    private fun buildOutputFileName(request: ConversionRequest): String {
+    private fun buildOutputFileName(
+        request: ConversionRequest,
+        stats: VideoConverterEngine.ExportStats
+    ): String {
         val base = FormatUtils.sanitizeFileNameBase(request.sourceMetadata.displayName)
-        val shortSide = minOf(request.targetDimensions.width, request.targetDimensions.height)
+        val shortSide = minOf(stats.outputWidth, stats.outputHeight)
         val resTag = "${shortSide}p"
-        val fpsTag = "${request.targetFps}fps"
+        val fpsTag = "${stats.outputFps}fps"
         val codecTag = when (request.targetCodec.codecFamily) {
             com.example.data.VideoCodecFamily.HEVC -> "hevc"
             com.example.data.VideoCodecFamily.AVC -> "avc"
@@ -239,7 +252,7 @@ class ConversionService : Service() {
             }
             isForegroundActive = true
         } catch (_: Exception) {
-            // If system restricts starting FGS (e.g. denied notification permission quirks), keep running gracefully
+            isForegroundActive = false
         }
     }
 
@@ -261,6 +274,7 @@ class ConversionService : Service() {
             }
             isForegroundActive = false
         }
+        stopSelf()
     }
 
     private fun acquireWakeLock() {
@@ -273,7 +287,6 @@ class ConversionService : Service() {
             }
             wakeLock?.let {
                 if (!it.isHeld) {
-                    // Safety timeout of 60 minutes in case of unexpected process hang
                     it.acquire(60L * 60L * 1000L)
                 }
             }

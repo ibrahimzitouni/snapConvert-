@@ -6,8 +6,10 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.Clock
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.FrameDropEffect
@@ -19,6 +21,7 @@ import androidx.media3.transformer.DefaultDecoderFactory
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.DefaultMuxer
 import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
@@ -31,6 +34,7 @@ import com.example.data.ConversionRequest
 import com.example.data.FormatUtils
 import com.example.data.HdrHandlingOption
 import java.io.File
+import kotlin.math.roundToInt
 
 /**
  * Executes the strict zero-copy hardware pipeline:
@@ -39,9 +43,19 @@ import java.io.File
 @OptIn(UnstableApi::class)
 class VideoConverterEngine(private val context: Context) {
 
+    data class ExportStats(
+        val encoderName: String,
+        val outputWidth: Int,
+        val outputHeight: Int,
+        val outputFps: Int,
+        val averageVideoBitrateBps: Long?,
+        val elapsedMs: Long,
+        val avgSpeed: Float
+    )
+
     interface Callbacks {
         fun onProgress(state: ConversionProgressState)
-        fun onCompleted(outputFile: File, encoderName: String, elapsedMs: Long, avgSpeed: Float)
+        fun onCompleted(outputFile: File, stats: ExportStats)
         fun onError(title: String, message: String)
         fun onCancelled()
     }
@@ -53,10 +67,6 @@ class VideoConverterEngine(private val context: Context) {
     private var isCancelled = false
     private var startElapsedRealtimeMs = 0L
 
-    /**
-     * Hardware-preferring decoder selector prioritizing Qualcomm c2.qti.* decoders
-     * and rejecting software decoders.
-     */
     private val hardwareDecoderSelector = MediaCodecSelector { mimeType, requiresSecureDecoder, requiresTunnelingDecoder ->
         val defaultDecoders = MediaCodecSelector.DEFAULT.getDecoderInfos(
             mimeType,
@@ -72,7 +82,6 @@ class VideoConverterEngine(private val context: Context) {
                 !lower.startsWith("c2.google.")
         }
         val pool = if (hardwareOnly.isNotEmpty()) hardwareOnly else {
-            // Audio decoders may be software; only enforce strict hardware for video tracks.
             if (mimeType.startsWith("video/", ignoreCase = true)) emptyList() else defaultDecoders
         }
         pool.sortedWith(
@@ -107,10 +116,14 @@ class VideoConverterEngine(private val context: Context) {
                 return@post
             }
 
-            // 2. Validate dimensions against hardware encoder limits.
+            // 2. Orientation-aware validation against hardware encoder limits.
             val targetW = request.targetDimensions.width
             val targetH = request.targetDimensions.height
-            if (targetW > request.targetCodec.maxWidth && targetH > request.targetCodec.maxHeight) {
+            val targetLong = maxOf(targetW, targetH)
+            val targetShort = minOf(targetW, targetH)
+            val maxLong = maxOf(request.targetCodec.maxWidth, request.targetCodec.maxHeight)
+            val maxShort = minOf(request.targetCodec.maxWidth, request.targetCodec.maxHeight)
+            if (targetLong > maxLong || targetShort > maxShort) {
                 callbacks.onError(
                     "Unsupported Resolution",
                     "${targetW}×${targetH} exceeds ${request.targetCodec.componentName} hardware limit " +
@@ -124,12 +137,11 @@ class VideoConverterEngine(private val context: Context) {
             val tempFile = File(cacheDir, "snap_${System.currentTimeMillis()}.mp4")
             activeTempFile = tempFile
 
-            // 4. Configure bitrate mode & max offline throughput performance parameters.
+            // 4. Configure bitrate mode & let Media3 DefaultEncoderFactory handle max offline throughput
+            //    with its built-in Qualcomm operating-rate overflow protection.
             val bitrateModeInt = when {
                 request.bitrateMode == BitrateModeOption.CBR && request.targetCodec.supportsCbr ->
                     MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR
-                request.targetCodec.supportsVbr ->
-                    MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR
                 else -> MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR
             }
 
@@ -138,21 +150,17 @@ class VideoConverterEngine(private val context: Context) {
                 request.targetCodec.maxBitrateBps
             )
 
-            // Sensible I-frame interval for both standard and ultra-low FPS (1-5 fps)
             val iFrameIntervalSec = if (request.targetFps <= 5) 1f else 2f
 
             val videoEncoderSettings = VideoEncoderSettings.Builder()
                 .setBitrate(clampedBitrate)
                 .setBitrateMode(bitrateModeInt)
                 .setiFrameIntervalSeconds(iFrameIntervalSec)
-                // Maximize offline transcode throughput (non-real-time priority = 1, max operating rate)
-                .setEncoderPerformanceParameters(Short.MAX_VALUE.toInt(), 1)
                 .build()
 
             val encoderFactory = DefaultEncoderFactory.Builder(context)
                 .setVideoEncoderSelector(encoderSelector)
                 .setRequestedVideoEncoderSettings(videoEncoderSettings)
-                // Never silently downgrade resolution/codec behind the user's back on HW failure
                 .setEnableFallback(false)
                 .build()
 
@@ -161,16 +169,20 @@ class VideoConverterEngine(private val context: Context) {
                 .setEnableDecoderFallback(false)
                 .build()
 
-            // 5. Build GPU-only OpenGL ES video effects list.
+            // 5. Build GPU-only OpenGL ES video effects list using exact encoder-aligned dimensions.
             val videoEffects = mutableListOf<Effect>()
 
-            // Attach Presentation ONLY when downscaling (never when "Original")
             val targetShortSide = request.targetDimensions.targetShortSide
             if (targetShortSide != null && targetShortSide < request.sourceMetadata.shortSidePx) {
-                videoEffects.add(Presentation.createForShortSide(targetShortSide))
+                videoEffects.add(
+                    Presentation.createForWidthAndHeight(
+                        targetW,
+                        targetH,
+                        Presentation.LAYOUT_SCALE_TO_FIT
+                    )
+                )
             }
 
-            // Attach FrameDropEffect ONLY when reducing FPS below original
             if (request.targetFps < request.sourceMetadata.fpsRounded) {
                 videoEffects.add(FrameDropEffect.createDefaultFrameDropEffect(request.targetFps.toFloat()))
             }
@@ -178,24 +190,33 @@ class VideoConverterEngine(private val context: Context) {
             val effects = Effects(/* audioProcessors = */ emptyList(), videoEffects)
 
             // 6. Media item & audio handling (passthrough by default, optional mute/remove)
-            val mediaItem = MediaItem.fromUri(request.sourceUri)
+            val includeAudio = request.sourceMetadata.hasAudio && !request.removeAudio
             val audioCompatible = FormatUtils.isMp4AudioPassthroughCompatible(request.sourceMetadata.audioMimeType)
+            val mediaItem = MediaItem.fromUri(request.sourceUri)
             val editedMediaItem = EditedMediaItem.Builder(mediaItem)
                 .setEffects(effects)
-                .setRemoveAudio(request.removeAudio)
+                .setRemoveAudio(!includeAudio)
                 .build()
 
-            // 7. HDR mode selection (tone-map HDR -> SDR for 8-bit codecs or user choice)
+            // 7. Always tone-map on GPU for 8-bit encoders (no-op for SDR inputs, prevents crashes on undetected HDR)
             val hdrMode = when {
-                !request.sourceMetadata.isHdr -> Composition.HDR_MODE_KEEP_HDR
-                request.hdrHandling == HdrHandlingOption.KEEP_HDR && request.targetCodec.supports10BitHdr ->
-                    Composition.HDR_MODE_KEEP_HDR
-                else -> Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL
+                !request.targetCodec.supports10BitHdr ->
+                    Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL
+                request.sourceMetadata.isHdr && request.hdrHandling == HdrHandlingOption.TONE_MAP_TO_SDR ->
+                    Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL
+                else -> Composition.HDR_MODE_KEEP_HDR
             }
 
-            val composition = Composition.Builder(
-                androidx.media3.transformer.EditedMediaItemSequence.Builder(editedMediaItem).build()
-            )
+            val trackTypes = if (includeAudio) {
+                setOf(C.TRACK_TYPE_VIDEO, C.TRACK_TYPE_AUDIO)
+            } else {
+                setOf(C.TRACK_TYPE_VIDEO)
+            }
+            val sequence = EditedMediaItemSequence.Builder(trackTypes)
+                .addItem(editedMediaItem)
+                .build()
+
+            val composition = Composition.Builder(sequence)
                 .setHdrMode(hdrMode)
                 .build()
 
@@ -221,13 +242,42 @@ class VideoConverterEngine(private val context: Context) {
                             return
                         }
                         val elapsedMs = (SystemClock.elapsedRealtime() - startElapsedRealtimeMs).coerceAtLeast(1L)
-                        val mediaDurationMs = request.sourceMetadata.durationMs.coerceAtLeast(1L)
-                        val avgSpeed = (mediaDurationMs.toFloat() / elapsedMs.toFloat()).coerceAtLeast(0.1f)
+                        val resultDurationMs = exportResult.approximateDurationMs
+                            .takeIf { it != C.TIME_UNSET && it > 0L }
+                            ?: request.sourceMetadata.durationMs.coerceAtLeast(1L)
+                        val avgSpeed = (resultDurationMs.toFloat() / elapsedMs.toFloat()).coerceAtLeast(0.1f)
                         val actualEncoderName = exportResult.videoEncoderName ?: verifiedEncoder.name
+
+                        val (actualWidth, actualHeight) = resolveDisplayDimensions(
+                            exportResult = exportResult,
+                            request = request
+                        )
+                        val actualFps = if (exportResult.videoFrameCount > 0 && resultDurationMs > 0L) {
+                            ((exportResult.videoFrameCount * 1000f) / resultDurationMs.toFloat())
+                                .roundToInt()
+                                .coerceAtLeast(1)
+                        } else {
+                            request.targetFps
+                        }
+                        val actualVideoBitrateBps = exportResult.averageVideoBitrate
+                            .takeIf { it != C.RATE_UNSET_INT && it > 0 }
+                            ?.toLong()
+
                         val file = tempFile
                         activeTempFile = null
                         transformer = null
-                        callbacks.onCompleted(file, actualEncoderName, elapsedMs, avgSpeed)
+                        callbacks.onCompleted(
+                            file,
+                            ExportStats(
+                                encoderName = actualEncoderName,
+                                outputWidth = actualWidth,
+                                outputHeight = actualHeight,
+                                outputFps = actualFps,
+                                averageVideoBitrateBps = actualVideoBitrateBps,
+                                elapsedMs = elapsedMs,
+                                avgSpeed = avgSpeed
+                            )
+                        )
                     }
 
                     override fun onError(
@@ -247,9 +297,8 @@ class VideoConverterEngine(private val context: Context) {
                     }
                 })
 
-            // Keep audio passthrough when source audio is MP4-compatible; only specify AAC transcode if incompatible.
-            if (request.sourceMetadata.hasAudio && !request.removeAudio && !audioCompatible) {
-                transformerBuilder.setAudioMimeType(androidx.media3.common.MimeTypes.AUDIO_AAC)
+            if (includeAudio && !audioCompatible) {
+                transformerBuilder.setAudioMimeType(MimeTypes.AUDIO_AAC)
             }
 
             startElapsedRealtimeMs = SystemClock.elapsedRealtime()
@@ -305,6 +354,25 @@ class VideoConverterEngine(private val context: Context) {
         mainHandler.post {
             isCancelled = true
             stopInternal()
+        }
+    }
+
+    private fun resolveDisplayDimensions(
+        exportResult: ExportResult,
+        request: ConversionRequest
+    ): Pair<Int, Int> {
+        val rawW = exportResult.width
+        val rawH = exportResult.height
+        if (rawW == C.LENGTH_UNSET || rawH == C.LENGTH_UNSET || rawW <= 0 || rawH <= 0) {
+            return request.targetDimensions.width to request.targetDimensions.height
+        }
+        // Transformer encodes portrait videos in landscape with rotation metadata by default.
+        return if (request.sourceMetadata.isPortrait && rawW > rawH) {
+            rawH to rawW
+        } else if (!request.sourceMetadata.isPortrait && rawH > rawW) {
+            rawH to rawW
+        } else {
+            rawW to rawH
         }
     }
 

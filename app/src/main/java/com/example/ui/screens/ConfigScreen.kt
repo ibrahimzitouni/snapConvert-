@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -75,6 +74,7 @@ import com.example.ui.components.TitleUnderlineAccent
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.RoyalBlue
 import com.example.ui.theme.SlateMuted
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -143,6 +143,7 @@ fun ConfigScreen(
                     )
                 }
             }
+
 
             Column(
                 modifier = Modifier
@@ -332,9 +333,8 @@ fun ConfigScreen(
                         }
                         Slider(
                             value = config.targetFps.toFloat(),
-                            onValueChange = { onTargetFpsChange(it.toInt().coerceIn(1, maxFps)) },
+                            onValueChange = { onTargetFpsChange(it.roundToInt().coerceIn(1, maxFps)) },
                             valueRange = 1f..maxFps.toFloat().coerceAtLeast(1.01f),
-                            steps = if (maxFps > 2) maxFps - 2 else 0,
                             enabled = maxFps > 1,
                             colors = SliderDefaults.colors(
                                 thumbColor = MaterialTheme.colorScheme.primary,
@@ -391,6 +391,7 @@ fun ConfigScreen(
                         title = stringResource(R.string.config_section_bitrate),
                         trailing = FormatUtils.formatBitrate(config.targetVideoBitrateBps.toLong())
                     )
+
                     val sliderFraction = FormatUtils.bitrateToSlider(
                         bitrateBps = config.targetVideoBitrateBps.toLong(),
                         minBps = config.minSelectableBitrateBps,
@@ -609,7 +610,7 @@ fun ConfigScreen(
         BitrateInputDialog(
             currentBitrateBps = config.targetVideoBitrateBps,
             minBitrateBps = config.minSelectableBitrateBps,
-            maxBitrateBps = config.selectedCodec.maxBitrateBps.toLong(),
+            maxBitrateBps = config.maxSelectableBitrateBps,
             onDismiss = { showBitrateDialog = false },
             onApply = { newBps ->
                 showBitrateDialog = false

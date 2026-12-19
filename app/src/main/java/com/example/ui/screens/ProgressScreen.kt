@@ -47,6 +47,7 @@ import com.example.ui.components.TopWaveHeader
 import com.example.ui.theme.CardBorder
 import com.example.ui.theme.DividerLine
 import com.example.ui.theme.RoyalBlue
+import java.util.Locale
 
 @Composable
 fun ProgressScreen(
@@ -120,7 +121,7 @@ fun ProgressScreen(
                         )
                         Text(
                             text = if (progress.speedMultiplier > 0.05f) {
-                                String.format("%.1f× speed", progress.speedMultiplier)
+                                String.format(Locale.US, "%.1f× speed", progress.speedMultiplier)
                             } else {
                                 stringResource(R.string.progress_speed_warming)
                             },
@@ -173,7 +174,7 @@ fun ProgressScreen(
                         TelemetryCell(
                             label = stringResource(R.string.progress_speed),
                             value = if (progress.speedMultiplier > 0.05f) {
-                                String.format("%.1f×", progress.speedMultiplier)
+                                String.format(Locale.US, "%.1f×", progress.speedMultiplier)
                             } else "—",
                             modifier = Modifier.weight(1f)
                         )

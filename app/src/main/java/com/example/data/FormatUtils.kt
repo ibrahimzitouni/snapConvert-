@@ -1,5 +1,9 @@
 package com.example.data
 
+import androidx.annotation.OptIn
+import androidx.media3.common.C
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.transformer.DefaultMuxer
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.exp
@@ -7,6 +11,26 @@ import kotlin.math.ln
 import kotlin.math.roundToInt
 
 object FormatUtils {
+
+    @OptIn(UnstableApi::class)
+    private val mp4SupportedAudioMimes: Set<String> by lazy {
+        try {
+            DefaultMuxer.Factory()
+                .getSupportedSampleMimeTypes(C.TRACK_TYPE_AUDIO)
+                .map { it.lowercase(Locale.US) }
+                .toSet()
+        } catch (_: Exception) {
+            setOf(
+                "audio/mp4a-latm",
+                "audio/mp4a",
+                "audio/opus",
+                "audio/mpeg",
+                "audio/ac3",
+                "audio/eac3",
+                "audio/ac4"
+            )
+        }
+    }
 
     fun formatBytes(bytes: Long): String {
         val safe = bytes.coerceAtLeast(0L).toDouble()
@@ -96,7 +120,6 @@ object FormatUtils {
             0L
         }
         val mediaBytes = ((targetVideoBitrateBps.coerceAtLeast(0L) + effectiveAudioBps) * durationSec) / 8.0
-        // Slight MP4 container overhead (~1.5% + small moov baseline)
         return (mediaBytes * 1.015 + 16_384.0).toLong().coerceAtLeast(0L)
     }
 
@@ -144,10 +167,6 @@ object FormatUtils {
         return ((value + a / 2) / a * a).coerceAtLeast(a)
     }
 
-    /**
-     * Converts a bitrate to normalized logarithmic slider position [0f, 1f].
-     * Gives crisp precision across ultra-low bitrates (100 kbps) as well as high bitrates (50+ Mbps).
-     */
     fun bitrateToSlider(bitrateBps: Long, minBps: Long, maxBps: Long): Float {
         val lo = minBps.coerceAtLeast(10_000L).toDouble()
         val hi = maxBps.coerceAtLeast(minBps + 10_000L).toDouble()
@@ -155,15 +174,11 @@ object FormatUtils {
         return ((ln(clamped) - ln(lo)) / (ln(hi) - ln(lo))).toFloat().coerceIn(0f, 1f)
     }
 
-    /**
-     * Converts a normalized slider position [0f, 1f] back to bitrate bps on a log curve.
-     */
     fun sliderToBitrate(fraction: Float, minBps: Long, maxBps: Long): Int {
         val lo = minBps.coerceAtLeast(10_000L).toDouble()
         val hi = maxBps.coerceAtLeast(minBps + 10_000L).toDouble()
         val t = fraction.toDouble().coerceIn(0.0, 1.0)
         val raw = exp(ln(lo) + t * (ln(hi) - ln(lo)))
-        // Snap cleanly to nice steps for readability
         val snapped = when {
             raw >= 10_000_000 -> (raw / 250_000.0).roundToInt() * 250_000.0
             raw >= 2_000_000 -> (raw / 100_000.0).roundToInt() * 100_000.0
@@ -207,9 +222,7 @@ object FormatUtils {
     }
 
     fun isMp4AudioPassthroughCompatible(audioMime: String?): Boolean {
-        return when (audioMime?.lowercase(Locale.US)) {
-            "audio/mp4a-latm", "audio/mp4a", "audio/ac3", "audio/eac3", "audio/ac4" -> true
-            else -> false
-        }
+        val normalized = audioMime?.lowercase(Locale.US) ?: return true
+        return normalized in mp4SupportedAudioMimes
     }
 }
