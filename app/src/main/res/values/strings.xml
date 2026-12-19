@@ -1,0 +1,119 @@
+<resources>
+    <string name="app_name">SnapConvert</string>
+
+    <!-- Brand & Home -->
+    <string name="home_tagline">Zero-copy hardware GPU &amp; VPU video converter</string>
+    <string name="home_upload_title">Upload Video</string>
+    <string name="home_upload_subtitle">Pick from Gallery via zero-permission Photo Picker</string>
+    <string name="home_browse_files">Browse Raw Files</string>
+    <string name="home_browse_subtitle">Downloads, SD &amp; Folders</string>
+    <string name="home_hw_checking">Scanning hardware encoders…</string>
+    <string name="home_hw_ready_format">HW VPU Ready • %1$d Codecs</string>
+    <string name="home_hw_none">No Hardware Video Encoders</string>
+    <string name="home_hw_none_body">This device does not expose any hardware-accelerated MP4 video encoders. Software fallback is strictly disabled.</string>
+    <string name="home_pipeline_title">Verified Zero-Copy Pipeline</string>
+    <string name="home_pipeline_steps">Extractor → HW Decoder → GPU Surface → HW Encoder → MP4 Muxer</string>
+    <string name="home_feature_zero_copy">Zero CPU Copy</string>
+    <string name="home_feature_zero_copy_desc">Frames stay in GPU Surface memory end-to-end.</string>
+    <string name="home_feature_passthrough">Audio Passthrough</string>
+    <string name="home_feature_passthrough_desc">Compressed audio copied without re-encoding.</string>
+    <string name="home_feature_scoped">Private &amp; Local</string>
+    <string name="home_feature_scoped_desc">No storage permissions, no uploads, saves to Movies.</string>
+    <string name="home_inspecting_video">Inspecting video metadata…</string>
+
+    <!-- Configuration Workspace -->
+    <string name="config_change_video">Change Video</string>
+    <string name="config_source_title">Source Video</string>
+    <string name="config_section_codec">Hardware Video Encoder</string>
+    <string name="config_section_codec_badge">HW ONLY</string>
+    <string name="config_section_resolution">Output Resolution</string>
+    <string name="config_section_fps">Frame Rate (FPS)</string>
+    <string name="config_section_bitrate">Video Bitrate</string>
+    <string name="config_section_options">Encoding Options</string>
+    <string name="config_original">Original</string>
+    <string name="config_hdr_badge">HDR</string>
+    <string name="config_sdr_badge">SDR</string>
+    <string name="config_ten_bit">10-bit</string>
+    <string name="config_fps_summary">Original: %1$s fps → Target: %2$d fps</string>
+    <string name="config_bitrate_original_label">Original Bitrate</string>
+    <string name="config_bitrate_target_label">Target Bitrate</string>
+    <string name="config_bitrate_edit_hint">Tap to enter exact value</string>
+    <string name="config_bitrate_dialog_title">Set Video Bitrate</string>
+    <string name="config_bitrate_dialog_unit_kbps">kbps</string>
+    <string name="config_bitrate_dialog_unit_mbps">Mbps</string>
+    <string name="config_bitrate_dialog_range">Allowed: %1$s – %2$s</string>
+    <string name="config_bitrate_dialog_invalid">Enter a valid number within the encoder range.</string>
+    <string name="config_est_size_label">Estimated Output</string>
+    <string name="config_match_original">Match Original</string>
+    <string name="config_bitrate_mode">Bitrate Mode</string>
+    <string name="config_bitrate_vbr">VBR</string>
+    <string name="config_bitrate_cbr">CBR</string>
+    <string name="config_audio_label">Audio Track</string>
+    <string name="config_audio_keep">Passthrough</string>
+    <string name="config_audio_remove">Mute / Remove</string>
+    <string name="config_audio_none">No audio track in source</string>
+    <string name="config_hdr_label">HDR Handling</string>
+    <string name="config_hdr_tonemap">Tone-Map to SDR</string>
+    <string name="config_hdr_keep">Keep 10-bit HDR</string>
+    <string name="config_hdr_tonemap_forced">8-bit encoder requires OpenGL HDR → SDR tone-mapping.</string>
+    <string name="config_cta_convert">Convert Video (Hardware GPU)</string>
+    <string name="config_upscale_disabled">Higher than source</string>
+    <string name="config_no_upscale_badge">No Upscale</string>
+
+    <!-- Progress Screen -->
+    <string name="progress_title">Converting on GPU &amp; VPU</string>
+    <string name="progress_preparing">Initializing hardware surface…</string>
+    <string name="progress_saving">Saving MP4 to Movies/SnapConvert…</string>
+    <string name="progress_pipeline_badge">HW GPU Surface • Zero-Copy</string>
+    <string name="progress_elapsed">Elapsed</string>
+    <string name="progress_remaining">ETA</string>
+    <string name="progress_speed">Speed</string>
+    <string name="progress_cancel">Cancel Conversion</string>
+    <string name="progress_keep_screen_note">Protected by foreground service for uninterrupted background encoding.</string>
+    <string name="progress_speed_format">%1$.1f× real-time</string>
+    <string name="progress_speed_warming">Warming up…</string>
+
+    <!-- Result Screen -->
+    <string name="result_title">Conversion Complete</string>
+    <string name="result_saved_path">Saved to Movies/SnapConvert</string>
+    <string name="result_before">Before</string>
+    <string name="result_after">After</string>
+    <string name="result_file_size">File Size</string>
+    <string name="result_resolution">Resolution</string>
+    <string name="result_fps">Frame Rate</string>
+    <string name="result_bitrate">Bitrate</string>
+    <string name="result_codec">Codec</string>
+    <string name="result_time">Convert Time</string>
+    <string name="result_avg_speed">Avg Speed</string>
+    <string name="result_play">Play Video</string>
+    <string name="result_share">Share</string>
+    <string name="result_convert_another">Convert Another</string>
+    <string name="result_no_player">No video player app found on this device.</string>
+
+    <!-- Notification -->
+    <string name="notif_channel_name">Video Conversion</string>
+    <string name="notif_channel_desc">Shows live hardware video encoding progress</string>
+    <string name="notif_title">SnapConvert Encoding</string>
+    <string name="notif_preparing">Preparing hardware pipeline…</string>
+    <string name="notif_progress_format">%1$d%% • %2$s</string>
+    <string name="notif_saving">Saving MP4 to Movies/SnapConvert…</string>
+    <string name="notif_cancel">Cancel</string>
+
+    <!-- Dialogs / Errors -->
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_apply">Apply</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="error_title">Hardware Conversion Error</string>
+    <string name="error_load_video_title">Cannot Read Video</string>
+    <string name="error_generic_inspect">Unable to inspect the selected file. Make sure it is a valid video.</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_video_thumbnail">Source video first-frame preview</string>
+    <string name="cd_decrease_fps">Decrease target FPS by 1</string>
+    <string name="cd_increase_fps">Increase target FPS by 1</string>
+    <string name="cd_edit_bitrate">Edit exact target bitrate</string>
+    <string name="cd_back_home">Back to Home</string>
+    <string name="cd_hardware_chip">Hardware VPU encoder icon</string>
+    <string name="cd_hero_banner">Hardware GPU pipeline visual</string>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "SnapConvert",
+  "description": "Ultra-fast zero-copy hardware-accelerated Android video converter powered by Jetpack Media3 Transformer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
