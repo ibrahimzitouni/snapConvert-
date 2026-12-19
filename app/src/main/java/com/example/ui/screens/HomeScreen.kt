@@ -3,21 +3,17 @@ package com.example.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -61,26 +57,22 @@ fun HomeScreen(
 ) {
     val canPick = !isInspectingVideo && (isScanningCodecs || availableCodecs.isNotEmpty())
 
-    Box(
+    Column(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
-        contentAlignment = Alignment.TopCenter
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Layered top wave pinned edge-to-edge
-        TopWaveHeader(modifier = Modifier.align(Alignment.TopCenter))
-
-        // Layered bottom wave pinned edge-to-edge
-        BottomWaveFooter(modifier = Modifier.align(Alignment.BottomCenter))
+        // Layered top wave pinned edge-to-edge above scrollable content
+        TopWaveHeader()
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
                 .widthIn(max = 520.dp)
                 .verticalScroll(rememberScrollState())
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(horizontal = 32.dp)
-                .padding(top = 104.dp, bottom = 104.dp),
+                .padding(horizontal = 32.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             // Crisp Midnight Navy emblem + 2-line title + short underline (Panel 1 style)
@@ -218,5 +210,8 @@ fun HomeScreen(
                 }
             }
         }
+
+        // Layered bottom wave pinned edge-to-edge below scrollable content
+        BottomWaveFooter()
     }
 }

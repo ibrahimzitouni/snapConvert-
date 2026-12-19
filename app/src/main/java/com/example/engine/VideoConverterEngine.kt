@@ -14,6 +14,7 @@ import androidx.media3.common.util.Clock
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.FrameDropEffect
 import androidx.media3.effect.Presentation
+import androidx.media3.effect.ScaleAndRotateTransformation
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultAssetLoaderFactory
@@ -172,19 +173,25 @@ class VideoConverterEngine(private val context: Context) {
             // 5. Build GPU-only OpenGL ES video effects list using exact encoder-aligned dimensions.
             val videoEffects = mutableListOf<Effect>()
 
+            if (request.targetFps < request.sourceMetadata.fpsRounded) {
+                videoEffects.add(FrameDropEffect.createDefaultFrameDropEffect(request.targetFps.toFloat()))
+            }
+
             val targetShortSide = request.targetDimensions.targetShortSide
             if (targetShortSide != null && targetShortSide < request.sourceMetadata.shortSidePx) {
                 videoEffects.add(
                     Presentation.createForWidthAndHeight(
                         targetW,
                         targetH,
-                        Presentation.LAYOUT_SCALE_TO_FIT
+                        Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP
                     )
                 )
             }
 
-            if (request.targetFps < request.sourceMetadata.fpsRounded) {
-                videoEffects.add(FrameDropEffect.createDefaultFrameDropEffect(request.targetFps.toFloat()))
+            // Force the GPU Surface -> hardware encoder path so Media3 does not transmux
+            // and ignore target bitrate when resolution, FPS, codec, and HDR match source.
+            if (videoEffects.isEmpty()) {
+                videoEffects.add(ScaleAndRotateTransformation.Builder().build())
             }
 
             val effects = Effects(/* audioProcessors = */ emptyList(), videoEffects)

@@ -9,11 +9,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -59,35 +63,43 @@ import java.util.Locale
  */
 @Composable
 fun TopWaveHeader(modifier: Modifier = Modifier) {
-    Canvas(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(110.dp)
-    ) {
-        val w = size.width
-        val h = size.height
+    Column(modifier = modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(RoyalBlue)
+                .windowInsetsPadding(WindowInsets.statusBars)
+        )
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(78.dp)
+        ) {
+            val w = size.width
+            val h = size.height
 
-        // Soft back wave
-        val backPath = Path().apply {
-            moveTo(0f, 0f)
-            lineTo(w, 0f)
-            lineTo(w, h * 0.90f)
-            cubicTo(w * 0.72f, h * 0.60f, w * 0.45f, h * 1.15f, w * 0.16f, h * 0.62f)
-            cubicTo(w * 0.08f, h * 0.48f, w * 0.03f, h * 0.50f, 0f, h * 0.42f)
-            close()
-        }
-        drawPath(path = backPath, color = RoyalBlueLight.copy(alpha = 0.75f))
+            // Soft back wave
+            val backPath = Path().apply {
+                moveTo(0f, 0f)
+                lineTo(w, 0f)
+                lineTo(w, h * 0.90f)
+                cubicTo(w * 0.72f, h * 0.60f, w * 0.45f, h * 1.15f, w * 0.16f, h * 0.62f)
+                cubicTo(w * 0.08f, h * 0.48f, w * 0.03f, h * 0.50f, 0f, h * 0.42f)
+                close()
+            }
+            drawPath(path = backPath, color = RoyalBlueLight.copy(alpha = 0.75f))
 
-        // Crisp front royal blue wave
-        val frontPath = Path().apply {
-            moveTo(0f, 0f)
-            lineTo(w, 0f)
-            lineTo(w, h * 0.78f)
-            cubicTo(w * 0.78f, h * 0.96f, w * 0.52f, h * 0.25f, w * 0.26f, h * 0.52f)
-            cubicTo(w * 0.14f, h * 0.64f, w * 0.05f, h * 0.36f, 0f, h * 0.30f)
-            close()
+            // Crisp front royal blue wave
+            val frontPath = Path().apply {
+                moveTo(0f, 0f)
+                lineTo(w, 0f)
+                lineTo(w, h * 0.78f)
+                cubicTo(w * 0.78f, h * 0.96f, w * 0.52f, h * 0.25f, w * 0.26f, h * 0.52f)
+                cubicTo(w * 0.14f, h * 0.64f, w * 0.05f, h * 0.36f, 0f, h * 0.30f)
+                close()
+            }
+            drawPath(path = frontPath, color = RoyalBlue)
         }
-        drawPath(path = frontPath, color = RoyalBlue)
     }
 }
 
@@ -96,35 +108,43 @@ fun TopWaveHeader(modifier: Modifier = Modifier) {
  */
 @Composable
 fun BottomWaveFooter(modifier: Modifier = Modifier) {
-    Canvas(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(104.dp)
-    ) {
-        val w = size.width
-        val h = size.height
+    Column(modifier = modifier.fillMaxWidth()) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(72.dp)
+        ) {
+            val w = size.width
+            val h = size.height
 
-        // Soft back wave
-        val backPath = Path().apply {
-            moveTo(0f, h)
-            lineTo(0f, h * 0.18f)
-            cubicTo(w * 0.24f, h * 0.48f, w * 0.52f, h * 0.04f, w * 0.80f, h * 0.38f)
-            cubicTo(w * 0.90f, h * 0.50f, w * 0.96f, h * 0.42f, w, h * 0.34f)
-            lineTo(w, h)
-            close()
-        }
-        drawPath(path = backPath, color = RoyalBlueLight.copy(alpha = 0.75f))
+            // Soft back wave
+            val backPath = Path().apply {
+                moveTo(0f, h)
+                lineTo(0f, h * 0.18f)
+                cubicTo(w * 0.24f, h * 0.48f, w * 0.52f, h * 0.04f, w * 0.80f, h * 0.38f)
+                cubicTo(w * 0.90f, h * 0.50f, w * 0.96f, h * 0.42f, w, h * 0.34f)
+                lineTo(w, h)
+                close()
+            }
+            drawPath(path = backPath, color = RoyalBlueLight.copy(alpha = 0.75f))
 
-        // Crisp front royal blue wave
-        val frontPath = Path().apply {
-            moveTo(0f, h)
-            lineTo(0f, h * 0.40f)
-            cubicTo(w * 0.28f, h * 0.10f, w * 0.56f, h * 0.88f, w * 0.84f, h * 0.48f)
-            cubicTo(w * 0.93f, h * 0.36f, w * 0.97f, h * 0.40f, w, h * 0.38f)
-            lineTo(w, h)
-            close()
+            // Crisp front royal blue wave
+            val frontPath = Path().apply {
+                moveTo(0f, h)
+                lineTo(0f, h * 0.40f)
+                cubicTo(w * 0.28f, h * 0.10f, w * 0.56f, h * 0.88f, w * 0.84f, h * 0.48f)
+                cubicTo(w * 0.93f, h * 0.36f, w * 0.97f, h * 0.40f, w, h * 0.38f)
+                lineTo(w, h)
+                close()
+            }
+            drawPath(path = frontPath, color = RoyalBlue)
         }
-        drawPath(path = frontPath, color = RoyalBlue)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(RoyalBlue)
+                .windowInsetsPadding(WindowInsets.navigationBars)
+        )
     }
 }
 
@@ -291,7 +311,7 @@ fun BitrateInputDialog(
                         selected = !useMbps,
                         onClick = {
                             if (useMbps) {
-                                val parsed = textValue.toDoubleOrNull()
+                                val parsed = textValue.trim().replace(',', '.').toDoubleOrNull()
                                 if (parsed != null) {
                                     textValue = (parsed * 1000.0).toInt().toString()
                                 }
@@ -309,7 +329,7 @@ fun BitrateInputDialog(
                         selected = useMbps,
                         onClick = {
                             if (!useMbps) {
-                                val parsed = textValue.toDoubleOrNull()
+                                val parsed = textValue.trim().replace(',', '.').toDoubleOrNull()
                                 if (parsed != null) {
                                     textValue = String.format(Locale.US, "%.2f", parsed / 1000.0)
                                 }

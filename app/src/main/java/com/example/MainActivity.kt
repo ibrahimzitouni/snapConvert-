@@ -1,6 +1,7 @@
 package com.example
 
 import android.Manifest
+import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -21,12 +22,15 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ui.AppScreen
@@ -43,21 +47,24 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(
-                Color.Transparent.toArgb(),
-                Color.Transparent.toArgb()
-            ),
-            navigationBarStyle = SystemBarStyle.light(
-                Color.Transparent.toArgb(),
-                Color.Transparent.toArgb()
-            )
+            statusBarStyle = SystemBarStyle.dark(Color.Transparent.toArgb()),
+            navigationBarStyle = SystemBarStyle.dark(Color.Transparent.toArgb())
         )
 
         setContent {
             SnapConvertTheme(darkTheme = false, dynamicColor = false) {
                 val context = LocalContext.current
+                val view = LocalView.current
                 val viewModel: MainViewModel = viewModel()
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+                val useDarkStatusBarIcons = uiState.screen is AppScreen.Config
+                val useDarkNavBarIcons = uiState.screen !is AppScreen.Home
+                SideEffect {
+                    val controller = WindowCompat.getInsetsController(window, view)
+                    controller.isAppearanceLightStatusBars = useDarkStatusBarIcons
+                    controller.isAppearanceLightNavigationBars = useDarkNavBarIcons
+                }
 
                 // Zero-permission Android Photo Picker (VideoOnly)
                 val photoPickerLauncher = rememberLauncherForActivityResult(
@@ -147,6 +154,7 @@ class MainActivity : ComponentActivity() {
                                         availableCodecs = uiState.availableCodecs,
                                         onBack = viewModel::backToHome,
                                         onChangeVideo = launchGalleryPicker,
+                                        onBrowseRawFiles = launchRawPicker,
                                         onSelectCodec = viewModel::selectCodec,
                                         onSelectResolution = viewModel::selectResolution,
                                         onTargetFpsChange = viewModel::setTargetFps,
@@ -189,6 +197,7 @@ class MainActivity : ComponentActivity() {
                                             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                                 type = "video/mp4"
                                                 putExtra(Intent.EXTRA_STREAM, result.outputUri)
+                                                clipData = ClipData.newRawUri(null, result.outputUri)
                                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                             }
                                             context.startActivity(

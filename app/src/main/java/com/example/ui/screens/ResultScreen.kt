@@ -277,7 +277,7 @@ fun ResultScreen(
 
                 SpecRow(
                     label = stringResource(R.string.result_bitrate),
-                    value = "${FormatUtils.formatBitrateCompact(src.totalBitrateBps.takeIf { it > 0L } ?: src.videoBitrateBps)} → ${FormatUtils.formatBitrateCompact(result.outputBitrateBps)}"
+                    value = "${FormatUtils.formatBitrateCompact(src.videoBitrateBps)} → ${FormatUtils.formatBitrateCompact(result.outputBitrateBps)}"
                 )
                 SpecRow(
                     label = stringResource(R.string.result_time),

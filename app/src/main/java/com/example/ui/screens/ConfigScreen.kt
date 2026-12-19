@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -36,6 +38,8 @@ import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -54,6 +58,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -83,6 +89,7 @@ fun ConfigScreen(
     availableCodecs: List<HardwareCodecInfo>,
     onBack: () -> Unit,
     onChangeVideo: () -> Unit,
+    onBrowseRawFiles: () -> Unit = onChangeVideo,
     onSelectCodec: (HardwareCodecInfo) -> Unit,
     onSelectResolution: (ResolutionPreset) -> Unit,
     onTargetFpsChange: (Int) -> Unit,
@@ -95,6 +102,7 @@ fun ConfigScreen(
     modifier: Modifier = Modifier
 ) {
     var showBitrateDialog by remember { mutableStateOf(false) }
+    var showChangeVideoMenu by remember { mutableStateOf(false) }
     val metadata = config.metadata
     val estimatedBytes = config.estimatedOutputBytes
     val savingsText = if (metadata.fileSizeBytes > 0L) {
@@ -132,15 +140,36 @@ fun ConfigScreen(
                     )
                 }
 
-                IconButton(
-                    onClick = onChangeVideo,
-                    modifier = Modifier.testTag("change_video_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.SwapHoriz,
-                        contentDescription = stringResource(R.string.config_change_video),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
+                Box {
+                    IconButton(
+                        onClick = { showChangeVideoMenu = true },
+                        modifier = Modifier.testTag("change_video_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SwapHoriz,
+                            contentDescription = stringResource(R.string.config_change_video),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = showChangeVideoMenu,
+                        onDismissRequest = { showChangeVideoMenu = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.home_upload_title)) },
+                            onClick = {
+                                showChangeVideoMenu = false
+                                onChangeVideo()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.home_browse_files)) },
+                            onClick = {
+                                showChangeVideoMenu = false
+                                onBrowseRawFiles()
+                            }
+                        )
+                    }
                 }
             }
 
@@ -160,6 +189,69 @@ fun ConfigScreen(
                         color = MaterialTheme.colorScheme.primary
                     )
                     TitleUnderlineAccent()
+                }
+
+                // Compact source video summary (thumbnail, filename, duration)
+                ElevatedWhiteCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (metadata.thumbnail != null) {
+                                Image(
+                                    bitmap = metadata.thumbnail.asImageBitmap(),
+                                    contentDescription = stringResource(R.string.cd_video_thumbnail),
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Rounded.Movie,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(
+                                text = metadata.displayName,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = buildString {
+                                    append(FormatUtils.formatDuration(metadata.durationMs))
+                                    if (metadata.fileSizeBytes > 0L) {
+                                        append(" · ")
+                                        append(FormatUtils.formatBytes(metadata.fileSizeBytes))
+                                    }
+                                    if (metadata.isHdr) {
+                                        append(" · ")
+                                        append(metadata.hdrLabel)
+                                    }
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
 
                 // Icon-labeled Codec selector row (inspired by Flight / Train / Hotel)

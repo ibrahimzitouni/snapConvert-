@@ -67,6 +67,7 @@ class ConversionService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var activeRequest: ConversionRequest? = null
     private var isForegroundActive = false
+    private var isSaving = false
     private var lastNotificationUpdateMs = 0L
 
     private val _state = MutableStateFlow<ServiceConversionState>(ServiceConversionState.Idle)
@@ -91,6 +92,7 @@ class ConversionService : Service() {
     override fun onTimeout(startId: Int, fgsType: Int) {
         converterEngine.cancel {
             activeRequest = null
+            isSaving = false
             _state.value = ServiceConversionState.Error(
                 title = "Background Limit Reached",
                 message = "Android stopped the foreground conversion service after reaching the system dataSync time limit."
@@ -101,6 +103,7 @@ class ConversionService : Service() {
 
     fun startConversion(request: ConversionRequest) {
         activeRequest = request
+        isSaving = false
         val initialProgress = ConversionProgressState(
             percent = 0,
             elapsedMs = 0L,
@@ -129,6 +132,7 @@ class ConversionService : Service() {
                     outputFile: File,
                     stats: VideoConverterEngine.ExportStats
                 ) {
+                    isSaving = true
                     val savingState = ConversionProgressState(
                         percent = 100,
                         elapsedMs = stats.elapsedMs,
@@ -177,6 +181,7 @@ class ConversionService : Service() {
                                 message = e.localizedMessage ?: "Unable to write output MP4 into Movies/SnapConvert."
                             )
                         } finally {
+                            isSaving = false
                             activeRequest = null
                             finishForegroundAndWakeLock()
                         }
@@ -184,12 +189,14 @@ class ConversionService : Service() {
                 }
 
                 override fun onError(title: String, message: String) {
+                    isSaving = false
                     activeRequest = null
                     _state.value = ServiceConversionState.Error(title, message)
                     finishForegroundAndWakeLock()
                 }
 
                 override fun onCancelled() {
+                    isSaving = false
                     activeRequest = null
                     _state.value = ServiceConversionState.Cancelled
                     finishForegroundAndWakeLock()
@@ -199,7 +206,9 @@ class ConversionService : Service() {
     }
 
     fun cancelConversion() {
+        if (isSaving) return
         converterEngine.cancel {
+            isSaving = false
             activeRequest = null
             _state.value = ServiceConversionState.Cancelled
             finishForegroundAndWakeLock()
